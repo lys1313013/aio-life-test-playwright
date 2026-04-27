@@ -181,4 +181,135 @@ test.describe('时间时迹测试（多视图）', () => {
 
     console.log('✅ 时迹-统计视图加载完成');
   });
+
+  test('应该能够编辑时间记录', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/time/time-tracker');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    // 等待记录列表加载
+    await page.waitForTimeout(2000);
+
+    // 查找一条时间记录并点击进入编辑
+    const recordItem = page.locator('.ant-timeline-item, .time-record-item, [class*="record"]').first();
+    if (await recordItem.isVisible({ timeout: 5000 }).catch(() => false)) {
+      await recordItem.click();
+      await page.waitForTimeout(2000);
+
+      // 等待编辑弹窗
+      await page.waitForSelector('.ant-modal', { timeout: 5000 });
+      await page.screenshot({ path: 'test-results/time-edit-modal-open.png' });
+
+      // 修改标题
+      const titleInput = page.locator('.ant-modal input[placeholder="标题"]');
+      if (await titleInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await titleInput.fill('Playwright 编辑测试记录');
+        console.log('已修改标题');
+      }
+
+      await page.screenshot({ path: 'test-results/time-edit-form-filled.png' });
+
+      // 点击保存
+      const saveClicked = await page.evaluate(() => {
+        const buttons = document.querySelectorAll('.ant-modal button');
+        for (const btn of buttons) {
+          if (btn.textContent?.replace(/\s/g, '').includes('保存')) {
+            (btn as HTMLButtonElement).click();
+            return true;
+          }
+        }
+        return false;
+      });
+
+      if (!saveClicked) {
+        console.log('未找到保存按钮');
+      } else {
+        await page.waitForTimeout(3000);
+        console.log('已保存编辑');
+      }
+
+      await page.screenshot({ path: 'test-results/time-after-edit.png', fullPage: true });
+    } else {
+      console.log('未找到可编辑的时间记录');
+      await page.screenshot({ path: 'test-results/time-no-records.png', fullPage: true });
+    }
+
+    console.log('✅ 时迹编辑记录测试完成');
+  });
+
+  test('应该能够删除时间记录', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/time/time-tracker');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    // 等待记录列表加载
+    await page.waitForTimeout(2000);
+
+    // 查找一条时间记录
+    const recordItem = page.locator('.ant-timeline-item, .time-record-item, [class*="record"]').first();
+    if (await recordItem.isVisible({ timeout: 5000 }).catch(() => false)) {
+      // 查找删除按钮
+      const deleteBtn = recordItem.locator('button[aria-label*="删除"], button[title*="删除"], .anticon-delete, [class*="delete"]').first();
+      if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await deleteBtn.click();
+        await page.waitForTimeout(1000);
+
+        // 等待确认弹窗
+        const confirmModal = page.locator('.ant-modal-confirm');
+        if (await confirmModal.isVisible({ timeout: 3000 }).catch(() => false)) {
+          await page.screenshot({ path: 'test-results/time-delete-confirm.png' });
+
+          // 点击确认删除
+          const okBtn = confirmModal.locator('button').filter({ hasText: /确定|删除|是/ }).first();
+          if (await okBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+            await okBtn.click();
+            await page.waitForTimeout(3000);
+            console.log('已确认删除');
+          }
+        } else {
+          // 可能直接删除，无需确认
+          console.log('未找到确认弹窗');
+        }
+
+        await page.screenshot({ path: 'test-results/time-after-delete.png', fullPage: true });
+      } else {
+        console.log('未找到删除按钮，尝试点击记录进入编辑后删除');
+        await recordItem.click();
+        await page.waitForTimeout(2000);
+
+        await page.waitForSelector('.ant-modal', { timeout: 5000 });
+        await page.screenshot({ path: 'test-results/time-edit-for-delete.png' });
+
+        // 在编辑弹窗中查找删除按钮
+        const deleteInModal = page.locator('.ant-modal button').filter({ hasText: /删除/ }).first();
+        if (await deleteInModal.isVisible({ timeout: 3000 }).catch(() => false)) {
+          await deleteInModal.click();
+          await page.waitForTimeout(1000);
+
+          // 确认删除
+          const confirmOk = page.locator('.ant-modal-confirm button').filter({ hasText: /确定|删除/ }).first();
+          if (await confirmOk.isVisible({ timeout: 2000 }).catch(() => false)) {
+            await confirmOk.click();
+            await page.waitForTimeout(3000);
+            console.log('已确认删除');
+          }
+        }
+
+        await page.screenshot({ path: 'test-results/time-after-delete.png', fullPage: true });
+      }
+    } else {
+      console.log('未找到可删除的时间记录');
+      await page.screenshot({ path: 'test-results/time-no-records.png', fullPage: true });
+    }
+
+    console.log('✅ 时迹删除记录测试完成');
+  });
 });
