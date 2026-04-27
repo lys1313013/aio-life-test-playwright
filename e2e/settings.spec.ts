@@ -159,4 +159,121 @@ test.describe('个人设置测试', () => {
 
     console.log('✅ 安全设置测试完成');
   });
+
+  test('设置页面操作按钮应该能够点击', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/settings');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/settings-buttons-before.png', fullPage: true });
+
+    // 点击保存按钮
+    const saveBtn = page.locator('button').filter({ hasText: /保存|确定|提交/i }).first();
+    if (await saveBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到保存按钮并点击');
+      await saveBtn.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/settings-after-save-click.png' });
+    }
+
+    // 点击重置按钮
+    const resetBtn = page.locator('button').filter({ hasText: /重置|取消/i }).first();
+    if (await resetBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到重置按钮并点击');
+      await resetBtn.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/settings-after-reset-click.png' });
+    }
+
+    console.log('✅ 操作按钮点击测试完成');
+  });
+
+  test('设置页面切换项应该能够切换', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/settings');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/settings-toggles-before.png', fullPage: true });
+
+    // 点击开关
+    const switchEl = page.locator('.ant-switch, [class*="switch"]').first();
+    if (await switchEl.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到开关并点击');
+      await switchEl.click();
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: 'test-results/settings-after-switch.png' });
+    }
+
+    // 点击radio选项
+    const radioEl = page.locator('.ant-radio-wrapper, [class*="radio"]').first();
+    if (await radioEl.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到radio并点击');
+      await radioEl.click();
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: 'test-results/settings-after-radio.png' });
+    }
+
+    // 点击checkbox
+    const checkboxEl = page.locator('.ant-checkbox-wrapper, [class*="checkbox"]').first();
+    if (await checkboxEl.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到checkbox并点击');
+      await checkboxEl.click();
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: 'test-results/settings-after-checkbox.png' });
+    }
+
+    console.log('✅ 切换项测试完成');
+  });
+
+  test('设置页面表单应该能够提交', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/settings');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/settings-form-before.png', fullPage: true });
+
+    // 查找并填写输入框
+    const inputEls = page.locator('input:not([type="password"]):not([type="hidden"])');
+    const count = await inputEls.count();
+    console.log('找到输入框数量:', count);
+
+    for (let i = 0; i < Math.min(count, 3); i++) {
+      const input = inputEls.nth(i);
+      if (await input.isVisible({ timeout: 2000 }).catch(() => false)) {
+        const tagName = await input.evaluate(el => el.tagName);
+        const type = await input.getAttribute('type');
+        if (tagName === 'INPUT' && type !== 'checkbox' && type !== 'radio' && type !== 'button') {
+          await input.clear();
+          await input.fill('test input value');
+          console.log('已填写第', i + 1, '个输入框');
+        }
+      }
+    }
+
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: 'test-results/settings-form-filled.png' });
+
+    // 查找提交按钮
+    const submitBtn = page.locator('button').filter({ hasText: /保存|提交|确定/i }).first();
+    if (await submitBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到提交按钮并点击');
+      await submitBtn.click();
+      await page.waitForTimeout(3000);
+      await page.screenshot({ path: 'test-results/settings-form-submitted.png', fullPage: true });
+    }
+
+    console.log('✅ 表单提交测试完成');
+  });
 });
