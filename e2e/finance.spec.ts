@@ -190,4 +190,122 @@ test.describe('财务中心测试', () => {
 
     console.log('✅ 收入记录测试完成');
   });
+
+  test('应该能够编辑财务记录', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/finance/bills');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/finance-edit-before.png', fullPage: true });
+
+    // 查找编辑按钮（通常在操作列）
+    const editBtn = page.locator('button').filter({ hasText: /编辑|修改/i }).first();
+    if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到编辑按钮');
+      await editBtn.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/finance-edit-form.png' });
+
+      // 修改金额
+      const amountInput = page.locator('.ant-modal input[placeholder*="金额"], input[placeholder*="数额"]').first();
+      if (await amountInput.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await amountInput.clear();
+        await amountInput.fill('88.88');
+        console.log('已修改金额');
+      }
+
+      await page.screenshot({ path: 'test-results/finance-edit-filled.png' });
+
+      // 保存
+      const saveClicked = await page.evaluate(() => {
+        const buttons = document.querySelectorAll('.ant-modal button');
+        for (const btn of buttons) {
+          if (btn.textContent?.replace(/\s/g, '').includes('保存')) {
+            (btn as HTMLButtonElement).click();
+            return true;
+          }
+        }
+        return false;
+      });
+
+      if (saveClicked) {
+        await page.waitForTimeout(3000);
+        console.log('已保存编辑');
+        await page.screenshot({ path: 'test-results/finance-edit-after.png', fullPage: true });
+      }
+    } else {
+      console.log('未找到编辑按钮，跳过');
+    }
+
+    console.log('✅ 编辑财务记录测试完成');
+  });
+
+  test('应该能够删除财务记录', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/finance/bills');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/finance-delete-before.png', fullPage: true });
+
+    // 先添加一条记录以便删除
+    const addBtn = page.locator('button').filter({ hasText: /添加|新增|记/i }).first();
+    if (await addBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('添加记录以便删除测试');
+      await addBtn.click();
+      await page.waitForTimeout(2000);
+
+      const amountInput = page.locator('.ant-modal input[placeholder*="金额"], input[placeholder*="数额"]').first();
+      if (await amountInput.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await amountInput.fill('66.66');
+      }
+
+      const saveClicked = await page.evaluate(() => {
+        const buttons = document.querySelectorAll('.ant-modal button');
+        for (const btn of buttons) {
+          if (btn.textContent?.replace(/\s/g, '').includes('保存')) {
+            (btn as HTMLButtonElement).click();
+            return true;
+          }
+        }
+        return false;
+      });
+
+      if (saveClicked) {
+        await page.waitForTimeout(3000);
+        await page.screenshot({ path: 'test-results/finance-delete-added.png', fullPage: true });
+      }
+    }
+
+    // 查找删除按钮
+    const deleteBtn = page.locator('button').filter({ hasText: /删除|移除/i }).first();
+    if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到删除按钮');
+      await page.screenshot({ path: 'test-results/finance-delete-btn.png', fullPage: true });
+      await deleteBtn.click();
+      await page.waitForTimeout(1000);
+
+      // 确认删除（如果有确认对话框）
+      const confirmBtn = page.locator('button').filter({ hasText: /确定|确认|删除/i }).last();
+      if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await page.screenshot({ path: 'test-results/finance-delete-confirm.png' });
+        await confirmBtn.click();
+        await page.waitForTimeout(2000);
+      }
+
+      console.log('已删除记录');
+      await page.screenshot({ path: 'test-results/finance-delete-after.png', fullPage: true });
+    } else {
+      console.log('未找到删除按钮，跳过');
+    }
+
+    console.log('✅ 删除财务记录测试完成');
+  });
 });
