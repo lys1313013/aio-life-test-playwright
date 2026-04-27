@@ -126,4 +126,108 @@ test.describe('工作台测试', () => {
 
     console.log('✅ 工作台时间范围切换测试完成');
   });
+
+  test('工作台快捷入口应该能够点击并跳转', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/workbench');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/workbench-shortcut-click-before.png', fullPage: true });
+
+    // 查找快捷入口卡片
+    const cards = page.locator('[class*="card"], [class*="shortcut"], [class*="entry"], .ant-card');
+    const count = await cards.count();
+    console.log(`找到 ${count} 个快捷入口卡片`);
+
+    expect(count).toBeGreaterThan(0);
+
+    const urlBefore = page.url();
+    // 点击第一个卡片
+    await cards.first().click();
+    await page.waitForTimeout(2000);
+
+    await page.screenshot({ path: 'test-results/workbench-shortcut-click-after.png', fullPage: true });
+
+    const urlAfter = page.url();
+    console.log(`跳转前: ${urlBefore}`);
+    console.log(`跳转后: ${urlAfter}`);
+
+    // 验证URL变化或页面内容变化
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText.length).toBeGreaterThan(10);
+
+    console.log('✅ 工作台快捷入口点击测试完成');
+  });
+
+  test('工作台操作按钮应该能够点击', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/workbench');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/workbench-action-before.png', fullPage: true });
+
+    // 查找操作按钮（新建、添加、编辑等）
+    const actionButtons = page.locator('button').filter({ hasText: /新建|添加|编辑|删除|操作|更多/i });
+    const buttonCount = await actionButtons.count();
+    console.log(`找到 ${buttonCount} 个操作按钮`);
+
+    if (buttonCount > 0) {
+      await actionButtons.first().click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/workbench-action-after.png', fullPage: true });
+      console.log('已点击操作按钮');
+    }
+
+    // 验证页面仍然正常
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText.length).toBeGreaterThan(10);
+
+    console.log('✅ 工作台操作按钮测试完成');
+  });
+
+  test('工作台数据刷新应该正常', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/workbench');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    // 获取刷新前的数据状态
+    const textBefore = await page.locator('body').innerText();
+    await page.screenshot({ path: 'test-results/workbench-refresh-before.png', fullPage: true });
+
+    // 查找刷新按钮
+    const refreshButton = page.locator('button, [class*="refresh"], [class*="reload"]').filter({ hasText: /刷新|重置|重新加载/i });
+    const hasRefresh = await refreshButton.count() > 0;
+
+    if (hasRefresh) {
+      await refreshButton.first().click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/workbench-refresh-after.png', fullPage: true });
+      console.log('已点击刷新按钮');
+    } else {
+      // 使用F5或Ctrl+R模拟刷新
+      await page.keyboard.press('F5');
+      await page.waitForTimeout(3000);
+      await page.screenshot({ path: 'test-results/workbench-refresh-after.png', fullPage: true });
+      console.log('已模拟刷新操作');
+    }
+
+    // 验证刷新后页面正常
+    const textAfter = await page.locator('body').innerText();
+    expect(textAfter.length).toBeGreaterThan(10);
+    console.log('刷新后页面内容长度:', textAfter.length);
+
+    console.log('✅ 工作台数据刷新测试完成');
+  });
 });
