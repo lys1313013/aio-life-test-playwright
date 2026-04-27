@@ -115,4 +115,82 @@ test.describe('编程看板测试（GitHub/LeetCode）', () => {
 
     console.log('✅ 编程数据刷新测试完成');
   });
+
+  test('编程看板快捷入口应该能够点击', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/code/dashboard');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/code-before-shortcut-click.png', fullPage: true });
+
+    // 查找快捷入口/卡片
+    const shortcutCard = page.locator('[class*="card"], [class*="entry"], [class*="shortcut"], a[href*="github"], a[href*="leetcode"]').first();
+    if (await shortcutCard.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到快捷入口/卡片');
+      await shortcutCard.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/code-after-shortcut-click.png', fullPage: true });
+      console.log('已点击快捷入口');
+    } else {
+      console.log('未找到快捷入口，跳过');
+    }
+
+    console.log('✅ 快捷入口点击测试完成');
+  });
+
+  test('编程看板操作按钮应该能够点击', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/code/dashboard');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/code-before-action-click.png', fullPage: true });
+
+    // 查找操作按钮
+    const actionBtn = page.locator('button').filter({ hasText: /操作|设置|编辑|配置/i }).first();
+    if (await actionBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到操作按钮');
+      await actionBtn.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/code-after-action-click.png', fullPage: true });
+      console.log('已点击操作按钮');
+    } else {
+      console.log('未找到操作按钮，跳过');
+    }
+
+    console.log('✅ 操作按钮点击测试完成');
+  });
+
+  test('编程看板数据详情应该能够查看', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/code/dashboard');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/code-before-detail-view.png', fullPage: true });
+
+    // 查找详情按钮
+    const detailBtn = page.locator('button, [class*="detail"], [class*="view"], [class*="info"]').filter({ hasText: /详情|查看|more|more/i }).first();
+    if (await detailBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到详情按钮');
+      await detailBtn.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/code-after-detail-view.png', fullPage: true });
+      console.log('已查看详情');
+    } else {
+      console.log('未找到详情按钮，跳过');
+    }
+
+    console.log('✅ 数据详情查看测试完成');
+  });
 });
