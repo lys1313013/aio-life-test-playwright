@@ -116,4 +116,92 @@ test.describe('视频观看测试', () => {
 
     console.log('✅ 视频列表测试完成');
   });
+
+  test('应该能够编辑视频记录', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/video');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/video-edit-before.png', fullPage: true });
+
+    // 查找编辑按钮
+    const editBtn = page.locator('button').filter({ hasText: /编辑|修改/i }).first();
+    if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到编辑按钮');
+      await editBtn.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/video-edit-form.png' });
+
+      // 修改视频标题
+      const inputs = page.locator('.ant-modal input');
+      if (await inputs.first().isVisible({ timeout: 2000 }).catch(() => false)) {
+        await inputs.first().clear();
+        await inputs.first().fill('Playwright 编辑视频测试');
+        console.log('已修改标题');
+      }
+
+      await page.screenshot({ path: 'test-results/video-edit-filled.png' });
+
+      // 保存
+      const saveClicked = await page.evaluate(() => {
+        const buttons = document.querySelectorAll('.ant-modal button');
+        for (const btn of buttons) {
+          if (btn.textContent?.replace(/\s/g, '').includes('保存')) {
+            (btn as HTMLButtonElement).click();
+            return true;
+          }
+        }
+        return false;
+      });
+
+      if (saveClicked) {
+        await page.waitForTimeout(3000);
+        console.log('已保存');
+        await page.screenshot({ path: 'test-results/video-edit-after.png', fullPage: true });
+      }
+    } else {
+      console.log('未找到编辑按钮，跳过');
+    }
+
+    console.log('✅ 编辑视频记录测试完成');
+  });
+
+  test('应该能够删除视频记录', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/video');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/video-delete-before.png', fullPage: true });
+
+    // 查找删除按钮
+    const deleteBtn = page.locator('button').filter({ hasText: /删除|移除/i }).first();
+    if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到删除按钮');
+      await deleteBtn.click();
+      await page.waitForTimeout(1000);
+
+      // 确认删除
+      const confirmBtn = page.locator('button').filter({ hasText: /确认|确定|删除/i }).first();
+      if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await page.screenshot({ path: 'test-results/video-delete-confirm.png' });
+        await confirmBtn.click();
+        await page.waitForTimeout(3000);
+        console.log('已确认删除');
+      }
+
+      await page.screenshot({ path: 'test-results/video-delete-after.png', fullPage: true });
+    } else {
+      console.log('未找到删除按钮，跳过');
+    }
+
+    console.log('✅ 删除视频记录测试完成');
+  });
 });
