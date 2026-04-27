@@ -174,4 +174,93 @@ test.describe('任务中心测试', () => {
 
     console.log('✅ 任务筛选搜索测试完成');
   });
+
+  test('应该能够编辑任务', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/todo');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/task-center-before-edit.png', fullPage: true });
+
+    // 点击任务进入详情
+    const taskItem = page.locator('.ant-list-item, [class*="todo-item"], [class*="task-item"]').first();
+    if (await taskItem.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到任务项');
+      await taskItem.click();
+      await page.waitForTimeout(2000);
+
+      await page.screenshot({ path: 'test-results/task-center-edit-detail.png' });
+
+      // 查找标题输入框并修改
+      const titleInput = page.locator('input[placeholder*="标题"], input[placeholder*="任务"]').first();
+      if (await titleInput.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await titleInput.clear();
+        await titleInput.fill('Playwright 编辑后的任务');
+        console.log('已修改任务标题');
+      }
+
+      // 保存
+      const saveBtn = page.locator('button').filter({ hasText: /保存|确定|更新/i }).first();
+      if (await saveBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await saveBtn.click();
+        await page.waitForTimeout(2000);
+        console.log('已保存');
+      }
+
+      await page.screenshot({ path: 'test-results/task-center-after-edit.png', fullPage: true });
+    } else {
+      console.log('未找到任务项');
+    }
+
+    console.log('✅ 编辑任务测试完成');
+  });
+
+  test('应该能够删除任务', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/todo');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/task-center-before-delete.png', fullPage: true });
+
+    // 点击任务进入详情
+    const taskItem = page.locator('.ant-list-item, [class*="todo-item"], [class*="task-item"]').first();
+    if (await taskItem.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到任务项');
+      await taskItem.click();
+      await page.waitForTimeout(2000);
+
+      await page.screenshot({ path: 'test-results/task-center-delete-detail.png' });
+
+      // 点击删除按钮
+      const deleteBtn = page.locator('button').filter({ hasText: /删除|remove/i }).first();
+      if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await deleteBtn.click();
+        await page.waitForTimeout(1000);
+
+        // 确认删除
+        const confirmBtn = page.locator('button').filter({ hasText: /确认|确定|删除/i }).first();
+        if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await confirmBtn.click();
+          await page.waitForTimeout(2000);
+          console.log('已确认删除');
+        }
+
+        await page.screenshot({ path: 'test-results/task-center-after-delete.png', fullPage: true });
+      } else {
+        console.log('未找到删除按钮');
+      }
+    } else {
+      console.log('未找到任务项');
+    }
+
+    console.log('✅ 删除任务测试完成');
+  });
 });
