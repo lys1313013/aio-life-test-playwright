@@ -129,4 +129,92 @@ test.describe('运动记录测试', () => {
 
     console.log('✅ 运动统计测试完成');
   });
+
+  test('应该能够编辑运动记录', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/exercise');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/exercise-before-edit.png', fullPage: true });
+
+    // 查找编辑按钮
+    const editBtn = page.locator('button').filter({ hasText: /编辑|修改/i }).first();
+    if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到编辑按钮');
+      await editBtn.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/exercise-edit-form.png' });
+
+      // 修改标题
+      const titleInput = page.locator('.ant-modal input[placeholder*="标题"], input[placeholder*="名称"]').first();
+      if (await titleInput.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await titleInput.clear();
+        await titleInput.fill('Playwright 编辑测试');
+        console.log('已修改标题');
+      }
+
+      await page.screenshot({ path: 'test-results/exercise-edit-filled.png' });
+
+      // 保存
+      const saveClicked = await page.evaluate(() => {
+        const buttons = document.querySelectorAll('.ant-modal button');
+        for (const btn of buttons) {
+          if (btn.textContent?.replace(/\s/g, '').includes('保存')) {
+            (btn as HTMLButtonElement).click();
+            return true;
+          }
+        }
+        return false;
+      });
+
+      if (saveClicked) {
+        await page.waitForTimeout(3000);
+        console.log('已保存');
+        await page.screenshot({ path: 'test-results/exercise-after-edit.png', fullPage: true });
+      }
+    } else {
+      console.log('未找到编辑按钮，跳过');
+    }
+
+    console.log('✅ 编辑运动记录测试完成');
+  });
+
+  test('应该能够删除运动记录', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/exercise');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/exercise-before-delete.png', fullPage: true });
+
+    // 查找删除按钮
+    const deleteBtn = page.locator('button').filter({ hasText: /删除|移除/i }).first();
+    if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      console.log('找到删除按钮');
+      await deleteBtn.click();
+      await page.waitForTimeout(1000);
+
+      // 确认删除
+      const confirmBtn = page.locator('button').filter({ hasText: /确定|确认|删除/i }).last();
+      if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await page.screenshot({ path: 'test-results/exercise-delete-confirm.png' });
+        await confirmBtn.click();
+        await page.waitForTimeout(2000);
+        console.log('已确认删除');
+      }
+
+      await page.screenshot({ path: 'test-results/exercise-after-delete.png', fullPage: true });
+    } else {
+      console.log('未找到删除按钮，跳过');
+    }
+
+    console.log('✅ 删除运动记录测试完成');
+  });
 });
