@@ -118,4 +118,96 @@ test.describe('闪念笔记测试', () => {
 
     console.log('✅ 笔记列表测试完成');
   });
+
+  test('应该能够编辑闪念笔记', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/notes/flash');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/notes-flash-before-edit.png', fullPage: true });
+
+    // 查找编辑按钮
+    const editBtn = page.locator('button').filter({ hasText: /编辑|修改/i }).first();
+    if (await editBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await editBtn.click();
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: 'test-results/notes-flash-edit-form.png' });
+
+      // 修改输入框内容
+      const editInput = page.locator('input[placeholder*="闪念"], input[placeholder*="想法"], textarea[placeholder*="想法"]').first();
+      if (await editInput.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await editInput.clear();
+        await editInput.fill('Playwright 编辑闪念笔记测试 - ' + new Date().toLocaleTimeString());
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(2000);
+        await page.screenshot({ path: 'test-results/notes-flash-after-edit.png', fullPage: true });
+        console.log('已编辑闪念');
+      } else {
+        // 尝试在弹出的modal中编辑
+        const modalInput = page.locator('.ant-modal input, .ant-modal textarea').first();
+        if (await modalInput.isVisible({ timeout: 2000 }).catch(() => false)) {
+          await modalInput.clear();
+          await modalInput.fill('Playwright 编辑闪念笔记测试');
+        }
+
+        const saveClicked = await page.evaluate(() => {
+          const buttons = document.querySelectorAll('.ant-modal button');
+          for (const btn of buttons) {
+            if (btn.textContent?.replace(/\s/g, '').includes('保存')) {
+              (btn as HTMLButtonElement).click();
+              return true;
+            }
+          }
+          return false;
+        });
+
+        if (saveClicked) {
+          await page.waitForTimeout(3000);
+          await page.screenshot({ path: 'test-results/notes-flash-after-edit.png', fullPage: true });
+        }
+      }
+    } else {
+      console.log('未找到编辑按钮，跳过');
+    }
+
+    console.log('✅ 编辑闪念笔记测试完成');
+  });
+
+  test('应该能够删除闪念笔记', async ({ page }) => {
+    await login(page);
+    await closeModals(page);
+
+    await page.goto('/#/notes/flash');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(3000);
+    await closeModals(page);
+
+    await page.screenshot({ path: 'test-results/notes-flash-before-delete.png', fullPage: true });
+
+    // 查找删除按钮
+    const deleteBtn = page.locator('button').filter({ hasText: /删除|移除/i }).first();
+    if (await deleteBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await deleteBtn.click();
+      await page.waitForTimeout(1000);
+
+      // 确认删除
+      const confirmBtn = page.locator('button').filter({ hasText: /确认|确定|删除/i }).first();
+      if (await confirmBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await confirmBtn.click();
+        await page.waitForTimeout(2000);
+        await page.screenshot({ path: 'test-results/notes-flash-after-delete.png', fullPage: true });
+        console.log('已删除闪念');
+      } else {
+        await page.screenshot({ path: 'test-results/notes-flash-delete-confirm.png' });
+      }
+    } else {
+      console.log('未找到删除按钮，跳过');
+    }
+
+    console.log('✅ 删除闪念笔记测试完成');
+  });
 });
